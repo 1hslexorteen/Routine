@@ -1,0 +1,1236 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>OneUp</title>
+
+  <!-- PWA & Mobile Web App Meta Tags -->
+  <meta name="application-name" content="OneUp" />
+  <meta name="apple-mobile-web-app-title" content="OneUp" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="theme-color" content="#8B5CF6" />
+  <meta name="description" content="Minimalist OneUp habit and daily task tracker starting 18 Azar." />
+
+  <!-- Dynamic Inline App Icon & Manifest Injection for Chrome/Android PWA Install -->
+  <link id="apple-touch-icon" rel="apple-touch-icon" href="" />
+  <link id="app-manifest" rel="manifest" href="" />
+
+  <!-- Google Fonts: Inter (for English Title & English Digits) + Vazirmatn (for Minimalist Persian UI) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Vazirmatn:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'Vazirmatn', 'sans-serif'],
+            persian: ['Vazirmatn', 'Inter', 'sans-serif'],
+            english: ['Inter', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              purple: '#8B5CF6',
+              purpleDark: '#7C3AED',
+              purpleSoft: '#F3E8FF',
+              sky: '#38BDF8',
+              skyDark: '#0284C7',
+              skySoft: '#E0F2FE',
+              bg: '#F7F8FC',
+            }
+          },
+          boxShadow: {
+            'soft': '0 10px 35px -5px rgba(139, 92, 246, 0.08), 0 4px 15px -3px rgba(56, 189, 248, 0.06)',
+            'card': '0 8px 30px rgba(15, 23, 42, 0.04)',
+            'glow': '0 8px 25px -4px rgba(139, 92, 246, 0.35)',
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    /* Base Typography & Smooth Scrolling */
+    * {
+      -webkit-tap-highlight-color: transparent;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Vazirmatn', 'Inter', sans-serif;
+      background-color: #F7F8FC;
+      background-image:
+        radial-gradient(at 0% 0%, rgba(139, 92, 246, 0.09) 0px, transparent 50%),
+        radial-gradient(at 100% 10%, rgba(56, 189, 248, 0.11) 0px, transparent 50%),
+        radial-gradient(at 50% 100%, rgba(139, 92, 246, 0.06) 0px, transparent 50%);
+      background-attachment: fixed;
+      color: #1E293B;
+      overflow-x: hidden;
+    }
+
+    /* Enforce English digits across all numeric elements */
+    .en-num {
+      font-family: 'Inter', sans-serif;
+      font-variant-numeric: tabular-nums;
+      direction: ltr;
+      display: inline-block;
+    }
+
+    /* Custom Minimalist Scrollbar for Horizontal Day Strip */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+
+    /* Smooth Checkbox & Card Animations */
+    .task-card {
+      transition: all 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .task-card:active {
+      transform: scale(0.985);
+    }
+
+    .check-circle {
+      transition: all 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    @keyframes popIn {
+      0% { transform: scale(0.85); opacity: 0; }
+      70% { transform: scale(1.06); opacity: 1; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    .animate-pop {
+      animation: popIn 0.32s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    /* Glassmorphism Surface */
+    .glass-panel {
+      background: rgba(255, 255, 255, 0.86);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(255, 255, 255, 0.9);
+    }
+
+    /* Gradient Text & Backgrounds */
+    .bg-brand-gradient {
+      background: linear-gradient(135deg, #8B5CF6 0%, #38BDF8 100%);
+    }
+    .bg-soft-gradient {
+      background: linear-gradient(135deg, rgba(139, 92, 246, 0.12) 0%, rgba(56, 189, 248, 0.12) 100%);
+    }
+    .text-brand-gradient {
+      background: linear-gradient(135deg, #7C3AED 0%, #0284C7 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+  </style>
+</head>
+<body class="min-h-screen pb-14 selection:bg-purple-200 selection:text-purple-900">
+
+  <!-- Main Container -->
+  <div class="max-w-3xl mx-auto px-4 sm:px-6 pt-5 sm:pt-8 space-y-6">
+
+    <!-- Top Header & Overall Progress Card -->
+    <header class="glass-panel rounded-[28px] p-5 sm:p-7 shadow-soft relative overflow-hidden">
+      <!-- Decorative Subtle Orbs -->
+      <div class="absolute -top-12 -left-12 w-36 h-36 rounded-full bg-purple-400/10 blur-2xl pointer-events-none"></div>
+      <div class="absolute -bottom-12 -right-12 w-36 h-36 rounded-full bg-sky-400/15 blur-2xl pointer-events-none"></div>
+
+      <!-- Two-Column Header: Right Column (Title + Subtitle), Left Column (Motivational Quote on Top, Calendar & Settings Below It) -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 items-start gap-4 relative z-10">
+        <!-- Right Column: Main Title & Persian Subtitle centered inside its box -->
+        <div class="flex flex-col items-center justify-center text-center self-center">
+          <h1 class="font-english text-2xl sm:text-3xl font-extrabold tracking-tight text-brand-gradient text-center" dir="ltr">
+            OneUp
+          </h1>
+          <p class="text-xs sm:text-sm text-slate-500 mt-1.5 text-center">
+            مسیر ساختن عادت‌های پایدار، روز به روز و با تمرکز
+          </p>
+        </div>
+
+        <!-- Left Column: Motivational Quote on Top, Calendar & Settings Buttons Below It -->
+        <div class="flex flex-col items-start sm:items-end gap-3">
+          <div class="inline-flex items-start gap-2.5 px-4 py-3 rounded-[22px] bg-soft-gradient border border-purple-100/80 text-xs sm:text-[13px] font-semibold text-purple-700 font-english tracking-wide leading-relaxed max-w-full sm:max-w-[300px]" dir="ltr">
+            <span class="w-2 h-2 rounded-full bg-brand-gradient animate-pulse shrink-0 mt-1.5"></span>
+            <span>I always be proud of you, because I know you are trying your best</span>
+          </div>
+
+          <div class="flex items-center gap-2">
+            <button
+              onclick="openGridModal()"
+              class="inline-flex items-center gap-2 px-4 py-2 rounded-[18px] bg-white hover:bg-purple-50 text-slate-700 hover:text-purple-700 border border-slate-200/80 shadow-sm text-xs sm:text-sm font-medium transition-all active:scale-95"
+              title="مشاهده تقویم کامل 100 روز">
+              <svg class="w-4 h-4 text-purple-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <rect x="3" y="4" width="18" height="18" rx="4" />
+                <path d="M16 2v4M8 2v4M3 10h18" />
+              </svg>
+              <span>تقویم <span class="en-num font-semibold">100</span> روز</span>
+            </button>
+
+            <button
+              onclick="openSettingsModal()"
+              class="p-2 rounded-[18px] bg-white hover:bg-sky-50 text-slate-600 hover:text-sky-600 border border-slate-200/80 shadow-sm transition-all active:scale-95"
+              aria-label="تنظیمات و نصب اپلیکیشن"
+              title="نصب اپلیکیشن و پشتیبان‌گیری">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4" />
+              </svg>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Overall Stats Row -->
+      <div class="grid grid-cols-2 gap-3 sm:gap-4 mt-5 relative z-10">
+        <div class="bg-white/90 rounded-[20px] p-3.5 sm:p-4 border border-purple-100/70 flex flex-col justify-between">
+          <div class="flex items-center justify-between gap-2" dir="rtl">
+            <span class="text-[11px] sm:text-xs text-slate-400 font-medium">پیشرفت کل چالش</span>
+            <span id="overall-percent" class="en-num text-lg sm:text-2xl font-extrabold text-purple-600" dir="ltr">0%</span>
+          </div>
+          <div class="w-full h-1.5 bg-purple-100 rounded-full mt-2.5 overflow-hidden">
+            <div id="overall-bar" class="h-full bg-brand-gradient rounded-full transition-all duration-500" style="width: 0%"></div>
+          </div>
+        </div>
+
+        <div class="bg-white/90 rounded-[20px] p-3.5 sm:p-4 border border-sky-100/70 flex flex-col justify-between">
+          <div class="flex items-center justify-between gap-2" dir="rtl">
+            <span class="text-[11px] sm:text-xs text-slate-400 font-medium">روزهای کامل‌شده</span>
+            <div class="flex items-baseline gap-1 shrink-0" dir="ltr">
+              <span id="completed-days-count" class="en-num text-lg sm:text-2xl font-extrabold text-sky-600">0</span>
+              <span class="en-num text-xs text-slate-400">/ 100</span>
+            </div>
+          </div>
+          <div class="text-[11px] text-slate-400 mt-2 truncate">تمام تسک‌های روز</div>
+        </div>
+      </div>
+    </header>
+
+    <!-- Horizontal Day Selector Strip -->
+    <section class="space-y-2.5">
+      <div class="flex items-center justify-between px-1">
+        <span class="text-xs font-semibold text-slate-500">انتخاب سریع روز چالش</span>
+        <div class="flex items-center gap-1.5">
+          <button onclick="navigateDay(-1)" class="p-1.5 rounded-full bg-white border border-slate-200/80 text-slate-600 hover:text-purple-600 hover:border-purple-200 transition active:scale-90" title="روز قبل">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
+          </button>
+          <button onclick="jumpToActiveDay()" class="px-3 py-1 rounded-full bg-purple-50 hover:bg-purple-100 text-purple-700 text-xs font-medium transition">
+            روز جاری
+          </button>
+          <button onclick="navigateDay(1)" class="p-1.5 rounded-full bg-white border border-slate-200/80 text-slate-600 hover:text-purple-600 hover:border-purple-200 transition active:scale-90" title="روز بعد">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <div id="day-strip" class="flex items-center gap-2.5 overflow-x-auto no-scrollbar py-1 px-0.5 scroll-smooth">
+        <!-- Day pills injected by JS -->
+      </div>
+    </section>
+
+    <!-- Active Day Main Workspace Card -->
+    <main class="glass-panel rounded-[28px] p-5 sm:p-7 shadow-soft space-y-6">
+      <!-- Day Header Info -->
+      <div class="flex flex-col items-start sm:flex-row sm:flex-wrap sm:items-center sm:justify-between gap-4 pb-5 border-b border-slate-100">
+        <div class="flex items-center gap-3.5">
+          <div class="w-14 h-14 sm:w-16 sm:h-16 rounded-[22px] bg-brand-gradient text-white flex flex-col items-center justify-center shadow-glow shrink-0">
+            <span class="text-[10px] font-english uppercase tracking-wider opacity-90">DAY</span>
+            <span id="current-day-number" class="en-num text-xl sm:text-2xl font-extrabold leading-none mt-0.5">1</span>
+          </div>
+          <div>
+            <div class="flex items-center gap-2 flex-wrap">
+              <h2 id="current-day-date" class="text-lg sm:text-xl font-bold text-slate-800">
+                چهارشنبه، <span class="en-num">18</span> آذر
+              </h2>
+              <span id="gym-day-badge" class="hidden inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium bg-sky-100 text-sky-700">
+                <span>🏋️‍♂️</span>
+                <span>روز باشگاه</span>
+              </span>
+            </div>
+            <!-- Gregorian Month & Day Subtitle (Right-aligned) -->
+            <p id="current-day-subtitle" class="text-xs sm:text-sm text-slate-400 mt-1 font-english text-right" dir="ltr">
+              9 December
+            </p>
+          </div>
+        </div>
+
+        <!-- Daily Completion Pill -->
+        <div class="flex items-center gap-3 bg-slate-50/90 px-4 py-2.5 rounded-[20px] border border-slate-100">
+          <div class="text-left">
+            <div class="text-[11px] text-slate-400">پیشرفت امروز</div>
+            <div class="en-num text-base font-bold text-slate-800" id="daily-progress-text">0 / 5</div>
+          </div>
+          <div class="relative w-11 h-11 flex items-center justify-center">
+            <svg class="w-11 h-11 -rotate-90" viewBox="0 0 36 36">
+              <path class="text-slate-200" stroke-width="3.5" stroke="currentColor" fill="none" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
+              <path id="daily-ring" class="text-purple-500 transition-all duration-500" stroke-dasharray="0, 100" stroke-width="3.5" stroke-linecap="round" stroke="currentColor" fill="none" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
+            </svg>
+            <span id="daily-percent-mini" class="en-num absolute text-[10px] font-bold text-slate-700">0%</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Daily Tasks List -->
+      <div class="space-y-3" id="tasks-container">
+        <!-- Tasks injected dynamically by JS -->
+      </div>
+
+      <!-- Optional Daily Reflection / Note -->
+      <div class="pt-2">
+        <label for="daily-note" class="flex items-center justify-between text-xs font-medium text-slate-500 mb-2 px-1">
+          <span>یادداشت کوتاه امروز (کلمات جدید انگلیسی یا حس و حال روز)</span>
+          <span id="note-saved-indicator" class="text-emerald-600 opacity-0 transition-opacity duration-300 text-[11px]">ذخیره شد ✓</span>
+        </label>
+        <textarea
+          id="daily-note"
+          rows="2"
+          placeholder="مثلاً: 3 کلمه امروز: Resilient, Momentum, Clarity..."
+          class="w-full rounded-[20px] bg-slate-50/80 hover:bg-white focus:bg-white border border-slate-200/80 focus:border-purple-400 focus:ring-4 focus:ring-purple-500/10 px-4 py-3 text-xs sm:text-sm text-slate-700 placeholder-slate-400 outline-none transition-all resize-none"
+        ></textarea>
+      </div>
+    </main>
+
+    <!-- 10-Day Interval Progress Chart Card -->
+    <section class="glass-panel rounded-[28px] p-5 sm:p-7 shadow-soft space-y-5">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+        <div>
+          <h3 class="text-base sm:text-lg font-bold text-slate-800 flex items-center gap-2">
+            <span class="w-2.5 h-2.5 rounded-full bg-brand-gradient"></span>
+            <span>نمودار پیشرفت در بازه‌های <span class="en-num">10</span> روزه</span>
+          </h3>
+          <p class="text-xs text-slate-400 mt-0.5">
+            مقایسه درصد انجام تسک‌ها در هر دوره <span class="en-num">10</span> روزه (از روز <span class="en-num">1</span> تا <span class="en-num">100</span>)
+          </p>
+        </div>
+        <div id="chart-tooltip-badge" class="self-start sm:self-center px-3 py-1.5 rounded-full bg-purple-50 text-purple-700 text-xs font-medium border border-purple-100">
+          روی ستون‌ها کلیک یا لمس کنید
+        </div>
+      </div>
+
+      <!-- Custom Interactive SVG/HTML Bar & Trend Chart -->
+      <div class="bg-white/80 rounded-[22px] p-3.5 sm:p-5 border border-slate-100">
+        <div id="ten-day-chart" class="grid grid-cols-10 gap-1 sm:gap-2.5 items-stretch h-44 sm:h-52 pt-2 pb-1">
+          <!-- 10 Bars injected by JS -->
+        </div>
+      </div>
+    </section>
+
+  </div>
+
+  <!-- Full 100-Days Calendar Grid Modal -->
+  <div id="grid-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-3 sm:p-6 bg-slate-900/40 backdrop-blur-sm">
+    <div class="bg-white rounded-[28px] w-full max-w-4xl max-h-[88vh] flex flex-col shadow-2xl border border-slate-100 overflow-hidden animate-pop">
+      <div class="p-5 sm:p-6 border-b border-slate-100 flex items-center justify-between">
+        <div>
+          <h3 class="text-lg sm:text-xl font-bold text-slate-800">تقویم جامع <span class="en-num">100</span> روزه</h3>
+          <p class="text-xs text-slate-400 mt-0.5">از <span class="en-num">18</span> آذر تا <span class="en-num">27</span> اسفند • برای انتخاب هر روز کلیک کنید</p>
+        </div>
+        <button onclick="closeGridModal()" class="p-2 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 transition">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <!-- Legend -->
+      <div class="px-5 py-2.5 bg-slate-50/80 border-b border-slate-100 flex flex-wrap items-center gap-4 text-xs text-slate-500">
+        <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-md bg-brand-gradient inline-block"></span> کامل (<span class="en-num">100%</span>)</span>
+        <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-md bg-purple-200 inline-block"></span> در حال انجام</span>
+        <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-md bg-white border border-slate-200 inline-block"></span> شروع نشده</span>
+        <span class="flex items-center gap-1.5"><span>🏋️‍♂️</span> روز باشگاه (یکشنبه، دوشنبه، چهارشنبه، پنج‌شنبه)</span>
+      </div>
+
+      <div id="all-days-grid" class="p-4 sm:p-6 overflow-y-auto grid grid-cols-2 sm:grid-cols-4 md:grid-cols-5 gap-2.5 sm:gap-3">
+        <!-- 100 Day Cards injected by JS -->
+      </div>
+    </div>
+  </div>
+
+  <!-- Settings, PWA Install Guide & Backup Modal -->
+  <div id="settings-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/40 backdrop-blur-sm">
+    <div class="bg-white rounded-[28px] w-full max-w-md p-6 shadow-2xl border border-slate-100 space-y-5 animate-pop">
+      <div class="flex items-center justify-between">
+        <h3 class="text-lg font-bold text-slate-800">نصب اپلیکیشن و تنظیمات</h3>
+        <button onclick="closeSettingsModal()" class="p-2 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 transition">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <!-- PWA Install Instructions -->
+      <div class="p-4 rounded-[22px] bg-soft-gradient border border-purple-100 space-y-2">
+        <div class="flex items-center gap-2 font-bold text-sm text-purple-900">
+          <span>📱</span>
+          <span>تبدیل به اپلیکیشن در گوشی (Chrome / Safari)</span>
+        </div>
+        <p class="text-xs text-slate-600 leading-relaxed">
+          این صفحه به صورت استاندارد <span class="font-english font-semibold">PWA</span> طراحی شده و تمام اطلاعات شما به صورت آفلاین در حافظه گوشی ذخیره می‌شود:
+        </p>
+        <ul class="text-xs text-slate-600 space-y-1.5 pr-4 list-disc">
+          <li><strong>در اندروید (Chrome):</strong> روی منوی سه‌نقطه (<span class="en-num">⋮</span>) بالای مرورگر بزنید و گزینه <strong>Add to Home screen</strong> یا <strong>Install app</strong> را انتخاب کنید.</li>
+          <li><strong>در آیفون (Safari):</strong> دکمه <strong>Share</strong> پایین صفحه را بزنید و گزینه <strong>Add to Home Screen</strong> را انتخاب کنید.</li>
+        </ul>
+        <button id="pwa-install-btn" onclick="triggerInstallPrompt()" class="hidden w-full mt-2 py-2.5 rounded-[16px] bg-brand-gradient text-white text-xs font-bold shadow-glow transition active:scale-95">
+          نصب مستقیم اپلیکیشن روی دستگاه
+        </button>
+      </div>
+
+      <!-- Daily 2 PM Challenge Reminder -->
+      <div class="space-y-2.5 p-4 rounded-[22px] bg-sky-50/70 border border-sky-100">
+        <div class="flex items-center gap-2 font-bold text-sm text-sky-900">
+          <span>🔔</span>
+          <span>یادآوری روزانه چالش</span>
+        </div>
+        <p class="text-xs text-slate-600 leading-relaxed">
+          هر روز ساعت ۱۴:۰۰ پیام «چالش یادت نره!» نمایش داده می‌شود.
+          برای دریافت اعلان، اجازهٔ مرورگر را فعال کن.
+        </p>
+        <button id="reminder-enable-btn" onclick="enableDailyReminder()"
+          class="w-full py-2.5 rounded-[16px] bg-brand-gradient text-white text-xs font-bold shadow-glow transition active:scale-95">
+          فعال‌کردن یادآوری ساعت ۲ بعدازظهر
+        </button>
+        <p id="reminder-status" class="text-[11px] text-slate-500 leading-relaxed">
+          وضعیت: هنوز فعال نشده
+        </p>
+      </div>
+
+      <!-- Data Backup & Restore -->
+      <div class="space-y-2.5">
+        <div class="text-xs font-semibold text-slate-500">پشتیبان‌گیری از اطلاعات</div>
+        <div class="grid grid-cols-2 gap-2.5">
+          <button onclick="exportBackup()" class="py-2.5 px-3 rounded-[16px] bg-slate-100 hover:bg-purple-50 text-slate-700 hover:text-purple-700 text-xs font-medium transition flex items-center justify-center gap-1.5">
+            <span>⬇️</span>
+            <span>دانلود فایل بکاپ</span>
+          </button>
+          <label class="py-2.5 px-3 rounded-[16px] bg-slate-100 hover:bg-sky-50 text-slate-700 hover:text-sky-700 text-xs font-medium transition flex items-center justify-center gap-1.5 cursor-pointer">
+            <span>⬆️</span>
+            <span>بازیابی بکاپ</span>
+            <input type="file" accept=".json" onchange="importBackup(event)" class="hidden" />
+          </label>
+        </div>
+      </div>
+
+      <!-- Toast Message inside Modal -->
+      <div id="settings-feedback" class="hidden text-center text-xs font-medium py-2 px-3 rounded-xl bg-emerald-50 text-emerald-700"></div>
+    </div>
+  </div>
+
+  <!-- Floating Toast Notification -->
+  <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-full bg-slate-900/90 text-white text-xs font-medium shadow-lg opacity-0 pointer-events-none transition-all duration-300">
+  </div>
+
+  <script>
+    /**
+     * ============================================================================
+     * 100 DAYS CHALLENGE - CORE LOGIC & JALALI / GREGORIAN CALENDAR ENGINE
+     * ============================================================================
+     * Start Date: 18 Azar 1405 -> Wednesday (چهارشنبه) -> 9 December 2026
+     */
+
+    const STORAGE_KEY = '100_days_challenge_v1';
+
+    // Persian Weekdays ordered starting from Saturday (شنبه = 0)
+    const WEEKDAYS = [
+      'شنبه',       // 0 - No Gym
+      'یکشنبه',     // 1 - GYM
+      'دوشنبه',     // 2 - GYM
+      'سه شنبه',    // 3 - No Gym
+      'چهارشنبه',   // 4 - GYM
+      'پنج‌شنبه',   // 5 - GYM
+      'جمعه'        // 6 - No Gym
+    ];
+
+    // Day-specific Gym workout subtitle text
+    const GYM_DAY_SUBTITLES = {
+      1: 'برنامه تمرینی روز یکشنبه',
+      2: 'برنامه تمرینی روز دوشنبه',
+      4: 'برنامه تمرینی روز چهار شنبه',
+      5: 'برنامه تمرینی روز پنج‌شنبه'
+    };
+
+    // Gym weekday indices: یکشنبه(1), دوشنبه(2), چهارشنبه(4), پنج‌شنبه(5)
+    const GYM_WEEKDAY_INDICES = new Set([1, 2, 4, 5]);
+
+    const GREGORIAN_MONTHS = [
+      'January', 'February', 'March', 'April', 'May', 'June',
+      'July', 'August', 'September', 'October', 'November', 'December'
+    ];
+
+    // Base Daily Tasks (Every Day)
+    const BASE_TASKS = [
+      {
+        id: 'english_words',
+        title: 'یادگیری 3 کلمه جدید انگلیسی',
+        subtitle: 'مرور تلفظ، معنی و ساخت یک مثال کوتاه',
+        icon: '🇬🇧',
+        accent: 'purple'
+      },
+      {
+        id: 'design_practice',
+        title: '10 دقیقه تمرین طراحی',
+        subtitle: 'تمرین روزانه و تقویت مهارت بصری',
+        icon: '🎨',
+        accent: 'sky'
+      },
+      {
+        id: 'accounting_practice',
+        title: '1 تمرین حسابداری',
+        subtitle: 'حل مسئله یا مرور مفاهیم مالی و حسابداری',
+        icon: '📊',
+        accent: 'purple'
+      },
+      {
+        id: 'read_book',
+        title: 'خواندن 1 ورق کتاب',
+        subtitle: 'مطالعه متمرکز روزانه (حداقل یک برگ کامل)',
+        icon: '📖',
+        accent: 'sky'
+      }
+    ];
+
+    /**
+     * Generate exact 100 days calendar starting 18 Azar (Wednesday = weekdayIndex 4, Dec 9, 2026)
+     */
+    function generate100DaysCalendar() {
+      const months = [
+        { name: 'آذر', daysInMonth: 30 },
+        { name: 'دی', daysInMonth: 30 },
+        { name: 'بهمن', daysInMonth: 30 },
+        { name: 'اسفند', daysInMonth: 29 }
+      ];
+
+      let monthIdx = 0;      // Starts in Azar
+      let dayOfMonth = 18;   // Starts on 18th
+      let weekdayIdx = 4;    // 18 Azar 1405 is چهارشنبه (4)
+
+      // Start Gregorian Date: December 9, 2026 (UTC to avoid timezone drift)
+      const startGregorian = new Date(Date.UTC(2026, 11, 9));
+
+      const days = [];
+
+      for (let dayNum = 1; dayNum <= 100; dayNum++) {
+        const monthName = months[monthIdx].name;
+        const weekdayName = WEEKDAYS[weekdayIdx];
+        const hasGym = GYM_WEEKDAY_INDICES.has(weekdayIdx);
+
+        // Compute exact Gregorian Day and Month
+        const currentGreg = new Date(startGregorian.getTime() + (dayNum - 1) * 86400000);
+        const gregDay = currentGreg.getUTCDate();
+        const gregMonth = GREGORIAN_MONTHS[currentGreg.getUTCMonth()];
+        const gregorianShort = `${gregDay} ${gregMonth}`;
+
+        // Build exact task list for this day
+        const tasks = [...BASE_TASKS];
+        if (hasGym) {
+          tasks.push({
+            id: 'gym_workout',
+            title: 'باشگاه',
+            subtitle: GYM_DAY_SUBTITLES[weekdayIdx] || `برنامه تمرینی روز ${weekdayName}`,
+            icon: '🏋️‍♂️',
+            accent: 'gradient',
+            isGym: true
+          });
+        }
+
+        days.push({
+          dayNumber: dayNum,
+          dayOfMonth: dayOfMonth,
+          monthName: monthName,
+          dateLabel: `${dayOfMonth} ${monthName}`,
+          gregorianShort: gregorianShort,
+          fullTitle: `${weekdayName}، ${dayOfMonth} ${monthName}`,
+          weekdayIdx: weekdayIdx,
+          weekdayName: weekdayName,
+          hasGym: hasGym,
+          tasks: tasks
+        });
+
+        // Increment calendar date
+        dayOfMonth++;
+        if (dayOfMonth > months[monthIdx].daysInMonth) {
+          dayOfMonth = 1;
+          monthIdx++;
+        }
+
+        // Increment weekday (0..6)
+        weekdayIdx = (weekdayIdx + 1) % 7;
+      }
+
+      return days;
+    }
+
+    const CALENDAR_DAYS = generate100DaysCalendar();
+
+    // Application State
+    let appState = {
+      selectedDay: 1,
+      completed: {},
+      notes: {}
+    };
+
+    // Determine the challenge day from today's real calendar date, not task completion.
+    // A missed day does not pause or shift the 100-day calendar.
+    function getTodayChallengeDay() {
+      const startDate = Date.UTC(2026, 11, 9); // 9 December 2026 = Challenge Day 1
+      const today = new Date();
+      const todayUtc = Date.UTC(today.getFullYear(), today.getMonth(), today.getDate());
+      const elapsedDays = Math.floor((todayUtc - startDate) / 86400000);
+      return Math.min(100, Math.max(1, elapsedDays + 1));
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          appState.completed = parsed.completed && typeof parsed.completed === 'object' ? parsed.completed : {};
+          appState.notes = parsed.notes && typeof parsed.notes === 'object' ? parsed.notes : {};
+        }
+        // Always open on the calendar day matching today's date, even if earlier days are incomplete.
+        appState.selectedDay = getTodayChallengeDay();
+      } catch (err) {
+        console.error('Error loading saved progress:', err);
+        appState.selectedDay = getTodayChallengeDay();
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+      } catch (err) {
+        console.error('Error saving progress:', err);
+        showToast('خطا در ذخیره‌سازی حافظه مرورگر');
+      }
+    }
+
+    function toEnDigits(val) {
+      return String(val).replace(/[۰-۹]/g, d => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d));
+    }
+
+    function formatMixedText(text) {
+      return toEnDigits(text).replace(/(\d+%?)/g, '<span class="en-num">$1</span>');
+    }
+
+    function getDayStats(dayNum) {
+      const dayObj = CALENDAR_DAYS[dayNum - 1];
+      const dayDoneMap = appState.completed[dayNum] || {};
+      const total = dayObj.tasks.length;
+      let done = 0;
+
+      for (const task of dayObj.tasks) {
+        if (dayDoneMap[task.id]) done++;
+      }
+
+      return {
+        done,
+        total,
+        percent: total > 0 ? Math.round((done / total) * 100) : 0,
+        isComplete: done === total && total > 0
+      };
+    }
+
+    function getOverallStats() {
+      let totalTasks = 0;
+      let completedTasks = 0;
+      let completedDays = 0;
+
+      for (let d = 1; d <= 100; d++) {
+        const st = getDayStats(d);
+        totalTasks += st.total;
+        completedTasks += st.done;
+        if (st.isComplete) completedDays++;
+      }
+
+      const overallPercent = totalTasks > 0 ? Math.round((completedTasks / totalTasks) * 100) : 0;
+
+      return {
+        totalTasks,
+        completedTasks,
+        completedDays,
+        overallPercent
+      };
+    }
+
+    function renderHeaderStats() {
+      const stats = getOverallStats();
+      document.getElementById('overall-percent').textContent = `${stats.overallPercent}%`;
+      document.getElementById('overall-bar').style.width = `${stats.overallPercent}%`;
+      document.getElementById('completed-days-count').textContent = stats.completedDays;
+    }
+
+    function renderDayStrip() {
+      const container = document.getElementById('day-strip');
+      container.innerHTML = '';
+
+      CALENDAR_DAYS.forEach(day => {
+        const stats = getDayStats(day.dayNumber);
+        const isSelected = day.dayNumber === appState.selectedDay;
+
+        const btn = document.createElement('button');
+        btn.id = `day-pill-${day.dayNumber}`;
+        btn.onclick = () => selectDay(day.dayNumber);
+
+        let baseClasses = 'shrink-0 flex flex-col items-center justify-center w-16 sm:w-[72px] py-2.5 px-2 rounded-[20px] border transition-all duration-200 select-none ';
+
+        if (isSelected) {
+          baseClasses += 'bg-brand-gradient text-white border-transparent shadow-glow scale-105';
+        } else if (stats.isComplete) {
+          baseClasses += 'bg-purple-50/90 text-purple-800 border-purple-200 hover:border-purple-300';
+        } else if (stats.done > 0) {
+          baseClasses += 'bg-sky-50/80 text-sky-900 border-sky-200 hover:border-sky-300';
+        } else {
+          baseClasses += 'bg-white/90 text-slate-600 border-slate-200/70 hover:border-purple-200 hover:bg-white';
+        }
+
+        btn.className = baseClasses;
+
+        const statusDot = stats.isComplete
+          ? `<span class="w-1.5 h-1.5 rounded-full ${isSelected ? 'bg-white' : 'bg-emerald-500'}"></span>`
+          : day.hasGym
+            ? `<span class="w-1.5 h-1.5 rounded-full ${isSelected ? 'bg-sky-200' : 'bg-sky-400'}"></span>`
+            : `<span class="w-1.5 h-1.5 rounded-full opacity-0"></span>`;
+
+        btn.innerHTML = `
+          <span class="text-[10px] font-medium ${isSelected ? 'text-white/85' : 'text-slate-400'}">${day.weekdayName}</span>
+          <span class="en-num text-base font-extrabold leading-tight my-0.5">${day.dayNumber}</span>
+          <span class="text-[10px] ${isSelected ? 'text-white/90' : 'text-slate-500'}">${formatMixedText(day.dateLabel)}</span>
+          <div class="mt-1">${statusDot}</div>
+        `;
+
+        container.appendChild(btn);
+      });
+    }
+
+    function scrollSelectedPillIntoView(smooth = true) {
+      const strip = document.getElementById('day-strip');
+      if (!strip) return;
+
+      if (appState.selectedDay === 1) {
+        strip.scrollTo({ left: 0, behavior: smooth ? 'smooth' : 'auto' });
+        return;
+      }
+
+      const pill = document.getElementById(`day-pill-${appState.selectedDay}`);
+      if (pill) {
+        pill.scrollIntoView({
+          behavior: smooth ? 'smooth' : 'auto',
+          block: 'nearest',
+          inline: 'center'
+        });
+      }
+    }
+
+    function renderActiveDay() {
+      const day = CALENDAR_DAYS[appState.selectedDay - 1];
+      const stats = getDayStats(day.dayNumber);
+      const dayDoneMap = appState.completed[day.dayNumber] || {};
+
+      document.getElementById('current-day-number').textContent = day.dayNumber;
+      document.getElementById('current-day-date').innerHTML = `${day.weekdayName}، <span class="en-num">${day.dayOfMonth}</span> ${day.monthName}`;
+
+      const gymBadge = document.getElementById('gym-day-badge');
+      if (day.hasGym) {
+        gymBadge.classList.remove('hidden');
+      } else {
+        gymBadge.classList.add('hidden');
+      }
+
+      document.getElementById('current-day-subtitle').textContent = day.gregorianShort;
+
+      document.getElementById('daily-progress-text').textContent = `${stats.done} / ${stats.total}`;
+      document.getElementById('daily-percent-mini').textContent = `${stats.percent}%`;
+      const ring = document.getElementById('daily-ring');
+      ring.setAttribute('stroke-dasharray', `${stats.percent}, 100`);
+      if (stats.isComplete) {
+        ring.classList.remove('text-purple-500');
+        ring.classList.add('text-emerald-500');
+      } else {
+        ring.classList.remove('text-emerald-500');
+        ring.classList.add('text-purple-500');
+      }
+
+      const tasksContainer = document.getElementById('tasks-container');
+      tasksContainer.innerHTML = '';
+
+      day.tasks.forEach(task => {
+        const isChecked = Boolean(dayDoneMap[task.id]);
+
+        const card = document.createElement('div');
+        card.onclick = () => toggleTask(day.dayNumber, task.id);
+
+        let cardStyle = 'task-card cursor-pointer rounded-[22px] p-4 border flex items-center justify-between gap-3.5 select-none ';
+        if (isChecked) {
+          cardStyle += 'bg-gradient-to-l from-purple-50/90 to-sky-50/90 border-purple-200/80 shadow-sm';
+        } else if (task.isGym) {
+          cardStyle += 'bg-sky-50/40 hover:bg-sky-50/80 border-sky-200/70';
+        } else {
+          cardStyle += 'bg-white/95 hover:bg-white border-slate-200/75 hover:border-purple-200';
+        }
+        card.className = cardStyle;
+
+        const checkCircleStyle = isChecked
+          ? 'check-circle w-7 h-7 rounded-full bg-brand-gradient text-white flex items-center justify-center shadow-md shrink-0'
+          : 'check-circle w-7 h-7 rounded-full border-2 border-slate-300 bg-white flex items-center justify-center shrink-0';
+
+        const gymTag = task.isGym
+          ? `<span class="inline-block mr-2 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-sky-100 text-sky-700">مخصوص روزهای باشگاه</span>`
+          : '';
+
+        card.innerHTML = `
+          <div class="flex items-center gap-3.5 min-w-0">
+            <div class="w-11 h-11 rounded-[16px] ${isChecked ? 'bg-white shadow-sm' : (task.isGym ? 'bg-sky-100/80' : 'bg-purple-50')} flex items-center justify-center text-xl shrink-0">
+              ${task.icon}
+            </div>
+            <div class="min-w-0">
+              <div class="flex items-center flex-wrap">
+                <span class="text-sm sm:text-[15px] font-bold transition-all ${isChecked ? 'line-through text-slate-400' : 'text-slate-800'}">
+                  ${formatMixedText(task.title)}
+                </span>
+                ${gymTag}
+              </div>
+              <p class="text-xs text-slate-400 mt-0.5 truncate">${formatMixedText(task.subtitle)}</p>
+            </div>
+          </div>
+
+          <div class="${checkCircleStyle}">
+            ${isChecked ? '<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>' : ''}
+          </div>
+        `;
+
+        tasksContainer.appendChild(card);
+      });
+
+      const noteInput = document.getElementById('daily-note');
+      noteInput.value = appState.notes[day.dayNumber] || '';
+    }
+
+    function renderTenDayChart() {
+      const chartContainer = document.getElementById('ten-day-chart');
+      chartContainer.innerHTML = '';
+
+      const currentBlock = Math.ceil(appState.selectedDay / 10);
+
+      for (let block = 1; block <= 10; block++) {
+        const startDay = (block - 1) * 10 + 1;
+        const endDay = block * 10;
+
+        let blockTotal = 0;
+        let blockDone = 0;
+
+        for (let d = startDay; d <= endDay; d++) {
+          const st = getDayStats(d);
+          blockTotal += st.total;
+          blockDone += st.done;
+        }
+
+        const percent = blockTotal > 0 ? Math.round((blockDone / blockTotal) * 100) : 0;
+        const isCurrentBlock = block === currentBlock;
+
+        const col = document.createElement('button');
+        col.type = 'button';
+        col.className = 'group flex flex-col items-center justify-end h-full min-w-0 w-full focus:outline-none m-0 p-0';
+        col.onclick = () => {
+          document.getElementById('chart-tooltip-badge').innerHTML =
+            `روز <span class="en-num font-bold">${startDay}-${endDay}</span>: <span class="en-num font-bold">${percent}%</span> (<span class="en-num">${blockDone}</span> از <span class="en-num">${blockTotal}</span> تسک)`;
+          selectDay(startDay);
+        };
+
+        const barHeight = Math.max(6, percent);
+        const barColorClass = percent > 0
+          ? 'bg-brand-gradient shadow-sm group-hover:brightness-105'
+          : 'bg-slate-200/80 group-hover:bg-purple-200/70';
+
+        col.innerHTML = `
+          <span class="en-num text-[9px] sm:text-[11px] font-bold leading-none mb-2 transition-colors ${percent > 0 ? 'text-purple-700' : 'text-slate-400'}">
+            ${percent}%
+          </span>
+          <div class="w-full max-w-[26px] h-28 sm:h-36 bg-slate-100/90 rounded-full p-0.5 flex items-end overflow-hidden border ${isCurrentBlock ? 'border-purple-300 ring-2 ring-purple-100' : 'border-transparent'}">
+            <div class="w-full rounded-full transition-all duration-500 ${barColorClass}" style="height: ${barHeight}%"></div>
+          </div>
+          <span class="en-num text-[8px] sm:text-[10px] leading-none whitespace-nowrap font-semibold mt-2 ${isCurrentBlock ? 'text-purple-700 font-extrabold' : 'text-slate-400'}">
+            ${startDay}-${endDay}
+          </span>
+        `;
+
+        chartContainer.appendChild(col);
+      }
+    }
+
+    function toggleTask(dayNum, taskId) {
+      if (!appState.completed[dayNum]) {
+        appState.completed[dayNum] = {};
+      }
+      const nextVal = !appState.completed[dayNum][taskId];
+      appState.completed[dayNum][taskId] = nextVal;
+
+      saveState();
+      renderAll(false);
+
+      if (nextVal) {
+        const stats = getDayStats(dayNum);
+        if (stats.isComplete) {
+          showToast(`آفرین! تمام تسک‌های روز ${dayNum} کامل شد 🎉`);
+        }
+      }
+    }
+
+    function selectDay(dayNum) {
+      appState.selectedDay = Math.min(100, Math.max(1, dayNum));
+      saveState();
+      renderAll(true);
+    }
+
+    function navigateDay(delta) {
+      selectDay(appState.selectedDay + delta);
+    }
+
+    function jumpToActiveDay() {
+      const targetDay = getTodayChallengeDay();
+      selectDay(targetDay);
+      showToast(`امروز روز ${targetDay} چالش است`);
+    }
+
+    let noteSaveTimer = null;
+    document.getElementById('daily-note').addEventListener('input', (e) => {
+      const dayNum = appState.selectedDay;
+      appState.notes[dayNum] = e.target.value;
+      saveState();
+
+      const indicator = document.getElementById('note-saved-indicator');
+      indicator.style.opacity = '1';
+      clearTimeout(noteSaveTimer);
+      noteSaveTimer = setTimeout(() => {
+        indicator.style.opacity = '0';
+      }, 1400);
+    });
+
+    function openGridModal() {
+      const grid = document.getElementById('all-days-grid');
+      grid.innerHTML = '';
+
+      CALENDAR_DAYS.forEach(day => {
+        const stats = getDayStats(day.dayNumber);
+        const isSelected = day.dayNumber === appState.selectedDay;
+
+        const item = document.createElement('button');
+        item.onclick = () => {
+          selectDay(day.dayNumber);
+          closeGridModal();
+        };
+
+        let style = 'text-right p-3 rounded-[20px] border transition-all flex flex-col justify-between gap-2 ';
+        if (stats.isComplete) {
+          style += 'bg-brand-gradient text-white border-transparent shadow-sm';
+        } else if (stats.done > 0) {
+          style += 'bg-purple-50/90 text-slate-800 border-purple-200';
+        } else {
+          style += 'bg-white hover:bg-slate-50 text-slate-700 border-slate-200/80';
+        }
+
+        if (isSelected) {
+          style += ' ring-2 ring-purple-500 ring-offset-2';
+        }
+
+        item.className = style;
+        item.innerHTML = `
+          <div class="flex items-center justify-between w-full">
+            <span class="en-num text-xs font-extrabold px-2 py-0.5 rounded-full ${stats.isComplete ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-700'}">
+              Day ${day.dayNumber}
+            </span>
+            <span class="text-xs">${day.hasGym ? '🏋️‍♂️' : ''}</span>
+          </div>
+          <div class="w-full">
+            <div class="text-xs font-bold ${stats.isComplete ? 'text-white' : 'text-slate-800'}">
+              ${formatMixedText(day.dateLabel)}
+            </div>
+            <div class="text-[11px] ${stats.isComplete ? 'text-white/85' : 'text-slate-400'}">
+              ${day.weekdayName} • <span class="en-num">${stats.done}/${stats.total}</span>
+            </div>
+            <div class="mt-2 flex items-center justify-between gap-2">
+              <span class="text-[10px] ${stats.isComplete ? 'text-white/85' : 'text-slate-400'}">پیشرفت روز</span>
+              <span class="en-num text-[11px] font-extrabold ${stats.isComplete ? 'text-white' : 'text-purple-700'}">${stats.percent}%</span>
+            </div>
+            <div class="mt-1 h-1.5 w-full rounded-full ${stats.isComplete ? 'bg-white/25' : 'bg-slate-100'} overflow-hidden">
+              <div class="h-full rounded-full ${stats.isComplete ? 'bg-white' : 'bg-brand-gradient'}" style="width: ${stats.percent}%"></div>
+            </div>
+          </div>
+        `;
+
+        grid.appendChild(item);
+      });
+
+      const modal = document.getElementById('grid-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeGridModal() {
+      const modal = document.getElementById('grid-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function openSettingsModal() {
+      const modal = document.getElementById('settings-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeSettingsModal() {
+      const modal = document.getElementById('settings-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function exportBackup() {
+      const dataStr = JSON.stringify(appState, null, 2);
+      const blob = new Blob([dataStr], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `OneUp-backup-day-${appState.selectedDay}.json`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showSettingsFeedback('فایل پشتیبان با موفقیت دانلود شد ✓');
+    }
+
+    function importBackup(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const imported = JSON.parse(e.target.result);
+          if (imported && typeof imported.completed === 'object') {
+            appState.selectedDay = Math.min(100, Math.max(1, Number(imported.selectedDay) || 1));
+            appState.completed = imported.completed;
+            appState.notes = imported.notes || {};
+            saveState();
+            renderAll(true);
+            showSettingsFeedback('اطلاعات با موفقیت بازیابی شد ✓');
+          } else {
+            showSettingsFeedback('فرمت فایل پشتیبان معتبر نیست.');
+          }
+        } catch (err) {
+          showSettingsFeedback('خطا در خواندن فایل پشتیبان.');
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    function showSettingsFeedback(msg) {
+      const el = document.getElementById('settings-feedback');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      setTimeout(() => el.classList.add('hidden'), 3000);
+    }
+
+    let toastTimer = null;
+    function showToast(message) {
+      const toast = document.getElementById('toast');
+      toast.innerHTML = formatMixedText(message);
+      toast.style.opacity = '1';
+      toast.style.transform = 'translate(-50%, 0)';
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transform = 'translate(-50%, 8px)';
+      }, 2400);
+    }
+
+    // Daily reminder at 2:00 PM (device local time).
+    // Browser notifications can be delivered while this page is open.
+    // Reliable delivery while the app is fully closed requires a push server.
+    const REMINDER_ENABLED_KEY = '100_days_challenge_reminder_enabled';
+    const REMINDER_LAST_DATE_KEY = '100_days_challenge_reminder_last_date';
+    let reminderCheckInterval = null;
+
+    function updateReminderStatus(message) {
+      const status = document.getElementById('reminder-status');
+      if (status) status.textContent = message;
+    }
+
+    async function enableDailyReminder() {
+      if (!('Notification' in window)) {
+        updateReminderStatus('این مرورگر از اعلان پشتیبانی نمی‌کند.');
+        showSettingsFeedback('مرورگر از اعلان پشتیبانی نمی‌کند.');
+        return;
+      }
+
+      if (!window.isSecureContext) {
+        updateReminderStatus('برای فعال‌سازی اعلان، اپ باید از طریق HTTPS باز شود.');
+        showSettingsFeedback('اعلان به اتصال امن HTTPS نیاز دارد.');
+        return;
+      }
+
+      let permission = Notification.permission;
+      if (permission !== 'granted') {
+        permission = await Notification.requestPermission();
+      }
+
+      if (permission !== 'granted') {
+        updateReminderStatus('اجازهٔ اعلان داده نشد؛ تنظیمات اعلان مرورگر را بررسی کن.');
+        showSettingsFeedback('اجازهٔ نمایش اعلان داده نشد.');
+        return;
+      }
+
+      localStorage.setItem(REMINDER_ENABLED_KEY, 'true');
+      updateReminderStatus('یادآوری روزانه ساعت ۱۴:۰۰ فعال است. برای اعلان هنگام بسته‌بودن اپ، سرویس ارسال اعلان لازم است.');
+      showSettingsFeedback('یادآوری ساعت ۲ بعدازظهر فعال شد ✓');
+      checkDailyReminder();
+      startReminderChecks();
+    }
+
+    function checkDailyReminder() {
+      if (localStorage.getItem(REMINDER_ENABLED_KEY) !== 'true') return;
+      if (!('Notification' in window) || Notification.permission !== 'granted') return;
+
+      const now = new Date();
+      const dateKey = `${now.getFullYear()}-${now.getMonth() + 1}-${now.getDate()}`;
+      const alreadySent = localStorage.getItem(REMINDER_LAST_DATE_KEY) === dateKey;
+      if (now.getHours() >= 14 && !alreadySent) {
+        try {
+          new Notification('یادآوری چالش', {
+            body: 'چالش یادت نره!',
+            tag: 'daily-100-days-challenge',
+            icon: document.getElementById('apple-touch-icon')?.href || undefined
+          });
+          localStorage.setItem(REMINDER_LAST_DATE_KEY, dateKey);
+        } catch (error) {
+          console.warn('Could not show reminder notification:', error);
+        }
+      }
+    }
+
+    function startReminderChecks() {
+      if (reminderCheckInterval) clearInterval(reminderCheckInterval);
+      checkDailyReminder();
+      reminderCheckInterval = setInterval(checkDailyReminder, 30000);
+    }
+
+    function restoreReminderSetting() {
+      if (localStorage.getItem(REMINDER_ENABLED_KEY) === 'true') {
+        updateReminderStatus('یادآوری فعال است: هر روز ساعت ۱۴:۰۰ (تا وقتی اپ باز باشد).');
+        if ('Notification' in window && Notification.permission === 'granted') {
+          startReminderChecks();
+        } else {
+          updateReminderStatus('یادآوری ذخیره شده؛ برای نمایش اعلان دوباره اجازهٔ مرورگر را فعال کن.');
+        }
+      }
+    }
+
+    function setupPWA() {
+      const iconSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+        <defs>
+          <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#8B5CF6"/>
+            <stop offset="100%" stop-color="#38BDF8"/>
+          </linearGradient>
+        </defs>
+        <rect width="512" height="512" rx="120" fill="url(#g)"/>
+        <text x="50%" y="54%" dominant-baseline="middle" text-anchor="middle" font-family="sans-serif" font-weight="800" font-size="190" fill="#ffffff">100</text>
+      </svg>`;
+
+      const iconUrl = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(iconSvg);
+      document.getElementById('apple-touch-icon').setAttribute('href', iconUrl);
+
+      const manifest = {
+        name: 'OneUp',
+        short_name: 'OneUp',
+        start_url: '.',
+        display: 'standalone',
+        background_color: '#F7F8FC',
+        theme_color: '#8B5CF6',
+        icons: [
+          {
+            src: iconUrl,
+            sizes: '512x512',
+            type: 'image/svg+xml',
+            purpose: 'any maskable'
+          }
+        ]
+      };
+
+      const manifestBlob = new Blob([JSON.stringify(manifest)], { type: 'application/manifest+json' });
+      const manifestUrl = URL.createObjectURL(manifestBlob);
+      document.getElementById('app-manifest').setAttribute('href', manifestUrl);
+    }
+
+    let deferredPrompt = null;
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredPrompt = e;
+      const installBtn = document.getElementById('pwa-install-btn');
+      if (installBtn) installBtn.classList.remove('hidden');
+    });
+
+    function triggerInstallPrompt() {
+      if (deferredPrompt) {
+        deferredPrompt.prompt();
+        deferredPrompt.userChoice.then(() => {
+          deferredPrompt = null;
+          document.getElementById('pwa-install-btn').classList.add('hidden');
+        });
+      }
+    }
+
+    function renderAll(scrollToPill = false) {
+      renderHeaderStats();
+      renderDayStrip();
+      renderActiveDay();
+      renderTenDayChart();
+      if (scrollToPill) {
+        scrollSelectedPillIntoView(false);
+      }
+    }
+
+    document.getElementById('grid-modal').addEventListener('click', (e) => {
+      if (e.target.id === 'grid-modal') closeGridModal();
+    });
+    document.getElementById('settings-modal').addEventListener('click', (e) => {
+      if (e.target.id === 'settings-modal') closeSettingsModal();
+    });
+
+    window.addEventListener('DOMContentLoaded', () => {
+      setupPWA();
+      loadState();
+      restoreReminderSetting();
+      renderAll(true);
+      // Re-center today's pill after styles and fonts finish loading
+      window.addEventListener('load', () => scrollSelectedPillIntoView(false));
+      // Returning to an already-open app also shows today
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState !== 'visible') return;
+        appState.selectedDay = getTodayChallengeDay();
+        renderAll(true);
+      });
+      requestAnimationFrame(() => {
+        const strip = document.getElementById('day-strip');
+        if (strip && appState.selectedDay === 1) {
+          strip.scrollLeft = 0;
+        }
+      });
+    });
+  </script>
+
+<!-- Added PWA offline support; original application code above remains unchanged. -->
+<script>
+  if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
+    window.addEventListener('load', function () {
+      navigator.serviceWorker.register('./sw.js').catch(function (error) {
+        console.warn('Offline support could not be enabled:', error);
+      });
+    });
+  }
+</script>
+
+</body>
+</html>
